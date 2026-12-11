@@ -1,6 +1,8 @@
-# 抖音完播率看板
+# 抖音短视频数据看板
 
-**给个体创作者用的抖音数据小助手：帮你取数据、留记录、做看板。**
+**给个体创作者用的抖音数据小助手：先问你想看什么，再取数据、留记录、做看板。**
+
+首次使用时，助手会用简单的话介绍可选指标，并推荐先看完播率；最终由你选择。你可以只看完播率，也可以同时看播放量和2秒跳出率。助手会在你的电脑上记住选择，以后直接按这个选择更新；说“更改关注指标”就能重新选择。当前版本只支持这三项后台已验证的数据，无法取得的值会明确显示“未取得”。
 
 你拍完视频，想知道“有多少人看完了”“哪条视频表现更好”，却不想每天打开后台、抄数字、再做一张表？把这个 Skill 交给自己的 AI 助手，它会打开抖音创作者后台，读取你自己账号里可见的短视频数据，再整理成一张可以搜索、排序、查看历史变化的看板。
 
@@ -65,7 +67,9 @@ Node.js 20+、本机 Google Chrome、能打开可见浏览器的桌面环境，�
 node scripts/collector.mjs doctor --workspace ./runtime
 node scripts/collector.mjs login --workspace ./runtime
 node scripts/collector.mjs collect --workspace ./runtime
-node scripts/dashboard.mjs --workspace ./runtime
+node scripts/preferences.mjs show --workspace ./runtime
+node scripts/preferences.mjs set --workspace ./runtime --metrics completion,plays
+node scripts/personalized-dashboard.mjs --workspace ./runtime
 node --test tests/*.test.mjs
 ```
 
@@ -74,7 +78,7 @@ node --test tests/*.test.mjs
 没有本地采集能力但已有文件时：
 
 ```sh
-node scripts/dashboard.mjs --input ./latest.json --output ./dashboard.html
+node scripts/personalized-dashboard.mjs --input ./latest.json --output ./dashboard.html --metrics completion,plays
 ```
 
 退出码0为成功；采集退出码2表示部分识别失败；1为失败。发生失败应读取最新状态，不展示旧看板为本轮结果。源代码维护者可按 [数据口径](references/data-contract.md) 适配后台改版。

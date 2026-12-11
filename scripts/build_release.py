@@ -9,7 +9,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parent.parent
 FILES = [
     'SKILL.md', 'README.md', 'LICENSE', '.gitignore', 'package.json',
-    'scripts/core.mjs', 'scripts/collector.mjs', 'scripts/dashboard.mjs',
+    'scripts/core.mjs', 'scripts/collector.mjs', 'scripts/dashboard.mjs', 'scripts/personalized-dashboard.mjs', 'scripts/preferences.mjs',
     'scripts/build_release.py', 'references/data-contract.md',
     'docs/release.md', 'tests/core.test.mjs', 'tests/browser.test.mjs',
     'examples/creator-dashboard-demo/SKILL.md', 'examples/creator-dashboard-demo/README.md',
@@ -43,17 +43,24 @@ def main():
             raise SystemExit('缺少 Skill 字段：' + field)
     market_fields = {
         'display_name': '抖音完播率看板', 'display_name_en': 'Douyin Completion Dashboard',
-        'description_zh': '采集自有账号完播率并生成离线看板，需要本地桌面执行能力。',
-        'description_en': 'Collect your own Douyin video metrics and build an offline dashboard; local desktop execution required.',
-        'version': '0.1.0', 'author': args.author,
-        'examples_zh': ['帮我更新抖音完播率并打开看板', '我不懂代码，请带我扫码登录'],
+        'description_zh': '给抖音个体创作者使用的短视频数据看板。先询问并推荐关注指标，由用户选择完播率、播放量或2秒跳出率；通过本机 Chrome 读取本人账号后台可见数据，保存偏好与历史，生成个性化离线看板。首次使用需扫码登录和本地桌面 Agent。',
+        'description_en': 'A short-video analytics dashboard for individual Douyin creators. It reads visible completion metrics from your own creator account in local Chrome, keeps history on your computer, and builds an interactive offline dashboard. QR sign-in may be required. A local desktop-capable agent is required; a cloud-only agent cannot access Chrome on your computer.',
+        'version': '0.2.0', 'author': args.author,
+        'examples_zh': ['帮我选关注指标，再生成抖音数据看板', '我想改成关注播放量和2秒跳出率'],
         'examples_en': ['Update my Douyin completion dashboard', 'Guide me through QR sign-in'],
     }
-    yaml = ''.join(key + ': ' + json.dumps(value, ensure_ascii=False) + '\n' for key, value in market_fields.items())
+    yaml_lines = []
+    for key, value in market_fields.items():
+        if isinstance(value, list):
+            yaml_lines.append(key + ':')
+            yaml_lines.extend('  - ' + json.dumps(item, ensure_ascii=False) for item in value)
+        else:
+            yaml_lines.append(key + ': ' + json.dumps(value, ensure_ascii=False))
+    yaml = '\n'.join(yaml_lines) + '\n'
     first, front, body = skill.split('---', 2)
     market_skill = ('---' + front.rstrip() + '\n' + yaml + '---' + body).encode('utf-8')
     outputs = []
-    for name, market in [('douyin-completion-dashboard-source-0.1.0.zip', False), ('douyin-completion-dashboard-workbuddy-0.1.0.zip', True)]:
+    for name, market in [('douyin-completion-dashboard-source-0.2.0.zip', False), ('douyin-completion-dashboard-workbuddy-0.2.0.zip', True)]:
         dest = output / name
         selected = FILES if not market else [x for x in FILES if x in ['SKILL.md', 'LICENSE', 'package.json', 'references/data-contract.md'] or x.startswith('scripts/') and x.endswith('.mjs')]
         with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as archive:
