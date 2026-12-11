@@ -1,0 +1,17 @@
+{
+  "name": "douyin-completion-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test tests/core.test.mjs",
+    "test:browser": "node --test tests/browser.test.mjs",
+    "doctor": "node scripts/collector.mjs doctor",
+    "login": "node scripts/collector.mjs login",
+    "collect": "node scripts/collector.mjs collect",
+    "dashboard": "node scripts/dashboard.mjs"
+  },
+  "dependencies": { "playwright": "1.64.1" }
+}

@@ -1,0 +1,71 @@
+"""按白名单打包；不递归拷贝工作目录。Python 3 标准库，无第三方依赖。"""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import re
+import zipfile
+
+ROOT = Path(__file__).resolve().parent.parent
+FILES = [
+    'SKILL.md', 'README.md', 'LICENSE', '.gitignore', 'package.json',
+    'scripts/core.mjs', 'scripts/collector.mjs', 'scripts/dashboard.mjs',
+    'scripts/build_release.py', 'references/data-contract.md',
+    'docs/release.md', 'tests/core.test.mjs', 'tests/browser.test.mjs',
+]
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--output-dir', required=True)
+    parser.add_argument('--author', required=True, help='实际对外展示的作者名')
+    args = parser.parse_args()
+    if not args.author.strip():
+        raise SystemExit('作者不能为空')
+    output = Path(args.output_dir).resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    source = {name: (ROOT / name).read_bytes() for name in FILES}
+    # 邮箱、个人目录与凭据特征只报告文件名，不打印命中内容。
+    patterns = [rb'(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}',
+                rb'(?i)[A-Z]:[\\/]Users[\\/]', rb'(?i)gh[pousr]_[A-Za-z0-9]{20,}',
+                rb'(?i)github_pat_[A-Za-z0-9_]{20,}', rb'(?i)-----' + rb'BEGIN .*PRIVATE KEY-----',
+                rb'(?i)(?:sessionid|sid_guard|passport_csrf_token)\s*[=:]\s*["\x27][^"\x27]{8,}']
+    hits = [name for name, data in source.items() if any(re.search(p, data) for p in patterns)]
+    if hits:
+        raise SystemExit('敏感信息特征检查未通过：' + ', '.join(hits))
+    required = ['name', 'description']
+    skill = source['SKILL.md'].decode('utf-8')
+    for field in required:
+        if not re.search(r'^' + field + r':\s*\S', skill, re.M):
+            raise SystemExit('缺少 Skill 字段：' + field)
+    market_fields = {
+        'display_name': '抖音完播率看板', 'display_name_en': 'Douyin Completion Dashboard',
+        'description_zh': '采集自有账号完播率并生成离线看板，需要本地桌面执行能力。',
+        'description_en': 'Collect your own Douyin video metrics and build an offline dashboard; local desktop execution required.',
+        'version': '0.1.0', 'author': args.author,
+        'examples_zh': ['帮我更新抖音完播率并打开看板', '我不懂代码，请带我扫码登录'],
+        'examples_en': ['Update my Douyin completion dashboard', 'Guide me through QR sign-in'],
+    }
+    yaml = ''.join(key + ': ' + json.dumps(value, ensure_ascii=False) + '\n' for key, value in market_fields.items())
+    first, front, body = skill.split('---', 2)
+    market_skill = ('---' + front.rstrip() + '\n' + yaml + '---' + body).encode('utf-8')
+    outputs = []
+    for name, market in [('douyin-completion-dashboard-source-0.1.0.zip', False), ('douyin-completion-dashboard-workbuddy-0.1.0.zip', True)]:
+        dest = output / name
+        selected = FILES if not market else [x for x in FILES if x in ['SKILL.md', 'LICENSE', 'package.json', 'references/data-contract.md'] or x.startswith('scripts/') and x.endswith('.mjs')]
+        with zipfile.ZipFile(dest, 'w', zipfile.ZIP_DEFLATED) as archive:
+            for item in selected:
+                data = market_skill if market and item == 'SKILL.md' else source[item]
+                archive.writestr(item, data)
+        with zipfile.ZipFile(dest) as archive:
+            assert sorted(archive.namelist()) == sorted(selected)
+            assert all(not n.startswith(('runtime/', 'data/', 'chrome-profile/', 'node_modules/')) for n in archive.namelist())
+            for item in archive.namelist():
+                if any(re.search(p, archive.read(item)) for p in patterns):
+                    raise SystemExit('ZIP内容检查未通过：' + item)
+        outputs.append({'file': name, 'size_bytes': dest.stat().st_size, 'sha256': hashlib.sha256(dest.read_bytes()).hexdigest(), 'files': selected})
+    report = {'status': 'passed', 'method': 'explicit-allowlist-and-text-pattern-scan', 'author': args.author, 'files_scanned': len(FILES), 'archives': outputs, 'scope': '不包含原始会话、真实账号数据、用户目录、浏览器配置或依赖目录；模式扫描不能证明不存在所有类型的秘密，仍需人工复核白名单。'}
+    (output / 'release-manifest.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(json.dumps({'status': 'passed', 'files_scanned': len(FILES), 'archives': [{'file': x['file'], 'size_bytes': x['size_bytes']} for x in outputs]}, ensure_ascii=False))
+
+if __name__ == '__main__':
+    main()

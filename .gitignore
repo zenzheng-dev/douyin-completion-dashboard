@@ -1,0 +1,10 @@
+node_modules/
+runtime/
+dist/
+*.log
+chrome-profile/
+browser-profile/
+data/
+dashboard/
+.env*
+!.env.example
