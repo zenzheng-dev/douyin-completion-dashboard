@@ -12,6 +12,10 @@ FILES = [
     'scripts/core.mjs', 'scripts/collector.mjs', 'scripts/dashboard.mjs',
     'scripts/build_release.py', 'references/data-contract.md',
     'docs/release.md', 'tests/core.test.mjs', 'tests/browser.test.mjs',
+    'examples/creator-dashboard-demo/SKILL.md', 'examples/creator-dashboard-demo/README.md',
+    'examples/creator-dashboard-demo/.gitignore', 'examples/creator-dashboard-demo/LICENSE',
+    'examples/creator-dashboard-demo/scripts/core.mjs', 'examples/creator-dashboard-demo/scripts/dashboard.mjs',
+    'examples/creator-dashboard-demo/scripts/demo.mjs',
 ]
 
 def main():
